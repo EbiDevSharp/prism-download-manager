@@ -1283,5 +1283,10 @@
   "Greek": "Yunani",
   "Prism speaks Greek.": "Prism kini tersedia dalam bahasa Yunani.",
   "More details": "Detail lainnya",
-  "Fewer details": "Lebih sedikit detail"
+  "Fewer details": "Lebih sedikit detail",
+  "Drag finished files out of the list, and open them from their notification.": "Seret file yang sudah selesai keluar dari daftar, dan buka dari notifikasinya.",
+  "Calendar": "Kalender",
+  "Dates shown across Prism and in the scheduler": "Tanggal yang ditampilkan di Prism dan penjadwal",
+  "Gregorian": "Gregorian",
+  "Jalali (Shamsi)": "Jalali (Syamsi)"
 }

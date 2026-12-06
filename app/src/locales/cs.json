@@ -1355,5 +1355,10 @@
   "Greek": "Řečtina",
   "Prism speaks Greek.": "Prism mluví řecky.",
   "More details": "Další podrobnosti",
-  "Fewer details": "Méně podrobností"
+  "Fewer details": "Méně podrobností",
+  "Drag finished files out of the list, and open them from their notification.": "Přetahování dokončených souborů ze seznamu a jejich otevření z oznámení.",
+  "Calendar": "Kalendář",
+  "Dates shown across Prism and in the scheduler": "Data zobrazovaná v Prismu a v plánovači",
+  "Gregorian": "Gregoriánský",
+  "Jalali (Shamsi)": "Jalali (Šamsí)"
 }

@@ -5,8 +5,9 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Icon, type IconName } from "../../design/icons";
 import { api, onCoreEvent } from "../../lib/api";
+import { formatCalendarDate } from "../../lib/calendar";
 import { formatBytes } from "../../lib/format";
-import { getLocale, t } from "../../lib/i18n";
+import { t } from "../../lib/i18n";
 import { categoryIcon, displayName } from "../../lib/present";
 import { useApp } from "../../lib/store";
 import type { Statistics, StatTotal } from "../../lib/types";
@@ -38,8 +39,8 @@ export function byteTicks(max: number): number[] {
   return Array.from({ length: top + 1 }, (_, i) => i * step * unit);
 }
 
-/** A day of the chart in short words ("2 Dec"). Noon, so no clock change moves it a day. */
-const dayLabel = (key: string) => new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short" }).format(new Date(`${key}T12:00:00`));
+/** A day of the chart in short words ("2 Dec" or "11 آذر"). Noon, so no clock change moves it a day. */
+const dayLabel = (key: string) => formatCalendarDate(new Date(`${key}T12:00:00`), { includeYear: false });
 
 const filesText = (files: number) => t("{count} files", { count: files });
 
@@ -47,6 +48,8 @@ export function StatisticsSection() {
   const [stats, setStats] = useState<Statistics | null>(null);
   const [asking, setAsking] = useState(false);
   const categories = useApp((s) => s.categories);
+  // Subscribe so switching Gregorian/Jalali in Settings re-formats chart and date labels live.
+  useApp((s) => s.settings?.general.calendar);
 
   useEffect(() => {
     let alive = true;
@@ -124,7 +127,7 @@ export function StatisticsSection() {
               {asking
                 ? t("They start again from zero. This can't be undone.")
                 : since
-                  ? t("Since {date}. Downloads removed from the list stay counted.", { date: new Date(`${since}T12:00:00`).toLocaleDateString(getLocale(), { day: "numeric", month: "long", year: "numeric" }) })
+                  ? t("Since {date}. Downloads removed from the list stay counted.", { date: formatCalendarDate(new Date(`${since}T12:00:00`), { includeYear: true, longMonth: true }) })
                   : t("Downloads removed from the list stay counted.")}
             </div>
           </div>

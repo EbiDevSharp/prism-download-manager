@@ -1283,5 +1283,10 @@
   "Greek": "Tiếng Hy Lạp",
   "Prism speaks Greek.": "Prism đã có tiếng Hy Lạp.",
   "More details": "Thêm chi tiết",
-  "Fewer details": "Ít chi tiết hơn"
+  "Fewer details": "Ít chi tiết hơn",
+  "Drag finished files out of the list, and open them from their notification.": "Kéo các tệp đã tải xong ra khỏi danh sách và mở chúng từ thông báo.",
+  "Calendar": "Lịch",
+  "Dates shown across Prism and in the scheduler": "Ngày hiển thị trong Prism và trình lập lịch",
+  "Gregorian": "Dương lịch",
+  "Jalali (Shamsi)": "Jalali (Shamsi)"
 }

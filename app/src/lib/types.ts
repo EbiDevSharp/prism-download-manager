@@ -217,6 +217,8 @@ export interface Settings {
     checkUpdates: boolean;
     /** UI language code ("en", "cs", …); "" = the system's language. */
     language: string;
+    /** Calendar system for displayed dates and date pickers ("gregorian" | "jalali"). */
+    calendar?: "gregorian" | "jalali";
     /** Finished downloads whose file was deleted from the computer leave the list. */
     removeDeletedFiles: boolean;
     /** Finished downloads leave the list after this many days (0 = never, #224). */

@@ -29,6 +29,7 @@ export function BottomPane() {
   const height = useUi((s) => s.bottomHeight);
   const focus = useApp((s) => s.selection[s.selection.length - 1] ?? null);
   const item = useApp((s) => (focus ? s.items[focus] : undefined));
+  useApp((s) => s.settings?.general.calendar);
   const details = useItemDetails(item && item.status !== "completed" ? focus : null, 500, open);
 
   const startResize = (e: React.PointerEvent) => {

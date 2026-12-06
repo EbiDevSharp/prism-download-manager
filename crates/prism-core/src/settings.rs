@@ -88,6 +88,8 @@ pub struct General {
     /// UI language code ("en", "cs", "de", "el", "es", "fr", "it", "id", "ja", "pt", "ru", "tr", "vi", "zh", "ar"); empty =
     /// the system's language.
     pub language: String,
+    /// Calendar system for displayed dates and date pickers ("gregorian" | "jalali").
+    pub calendar: String,
     /// macOS (#34): no Dock icon while Prism waits in the menu bar (it's back while the main
     /// window is open).
     pub hide_dock_icon: bool,
@@ -112,6 +114,7 @@ impl Default for General {
             remove_deleted_files: false,
             remove_finished_after_days: 0,
             language: String::new(),
+            calendar: "gregorian".into(),
             hide_dock_icon: false,
         }
     }

@@ -247,6 +247,18 @@ function SectionBody({ id, s }: { id: string; s: Settings }) {
                 width={200}
               />
             </Row>
+            <Row title={t("Calendar")} hint={t("Dates shown across Prism and in the scheduler")}>
+              <Segmented
+                size="sm"
+                label={t("Calendar")}
+                value={s.general.calendar === "jalali" ? "jalali" : "gregorian"}
+                onChange={(v) => save({ general: { calendar: v } })}
+                options={[
+                  { value: "gregorian", label: t("Gregorian") },
+                  { value: "jalali", label: t("Jalali (Shamsi)") },
+                ]}
+              />
+            </Row>
           </Group>
           <Group title={t("Startup")}>
             <Toggle

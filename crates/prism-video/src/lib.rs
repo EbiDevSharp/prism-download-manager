@@ -12,6 +12,7 @@
 //!
 //! The crate has no dependency on `prism-engine` / `prism-core`.
 
+mod aparat;
 pub mod choices;
 pub mod error;
 pub mod ffmpeg;
@@ -400,6 +401,16 @@ impl VideoService {
         ctx: &RequestContext,
         opts: &VideoOptions,
     ) -> Result<Probe> {
+        if let Some(target) = aparat::target(url, ctx.want_playlist) {
+            match aparat::probe(&target, url, ctx, opts).await {
+                Ok(Some(probe)) => return Ok(probe),
+                Ok(None) => {}
+                Err(e) if matches!(target, aparat::AparatTarget::Playlist(_)) => return Err(e),
+                Err(e) => {
+                    tracing::warn!("Aparat API probe failed ({e}); falling back to yt-dlp");
+                }
+            }
+        }
         let ytdlp = self.require(Tool::YtDlp)?;
         self.learn_ytdlp_version().await;
         let mut target = url.to_string();

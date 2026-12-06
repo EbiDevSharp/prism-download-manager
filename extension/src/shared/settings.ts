@@ -62,6 +62,7 @@ export const DEFAULT_VIDEO_SITES = [
   'ted.com',
   'odysee.com',
   'linkedin.com',
+  'aparat.com',
 ];
 
 export const DEFAULT_SETTINGS: CaptureSettings = {

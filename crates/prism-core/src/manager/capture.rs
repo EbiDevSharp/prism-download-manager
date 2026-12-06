@@ -1947,6 +1947,7 @@ const VIDEO_SITES: &[&str] = &[
     "vkvideo.ru",
     "ok.ru",
     "linkedin.com",
+    "aparat.com",
 ];
 
 /// Pages of sites whose yt-dlp extractor only reads single posts (LinkedIn, Instagram): a
@@ -2269,6 +2270,8 @@ mod tests {
         assert!(is_video_page(
             "https://www.linkedin.com/feed/update/urn:li:activity:7151241570371948544/"
         ));
+        assert!(is_video_page("https://www.aparat.com/v/gxd3k9j"));
+        assert!(is_video_page("https://www.aparat.com/playlist/822374"));
         assert!(!is_video_page("https://example.com/video.mp4"));
         assert!(!is_video_page("https://cdn.vimeo.com/file.mp4"));
         assert!(!is_video_page("https://notyoutube.com/watch"));
@@ -2363,6 +2366,20 @@ pub(crate) fn video_id(page_url: &str) -> Option<String> {
                     .then(|| seg.next().map(String::from))?
             }),
         "youtu.be" => u.path_segments()?.next().map(String::from),
+        "aparat.com" => {
+            let mut seg = u.path_segments()?;
+            match seg.next() {
+                Some("v") => seg.next().map(String::from),
+                Some("video")
+                    if seg.next() == Some("video")
+                        && seg.next() == Some("embed")
+                        && seg.next() == Some("videohash") =>
+                {
+                    seg.next().map(String::from)
+                }
+                _ => None,
+            }
+        }
         _ => None,
     }
     .filter(|id| !id.is_empty())
@@ -2397,6 +2414,11 @@ mod name_template_tests {
             video_id("https://www.youtube.com/shorts/xyz").as_deref(),
             Some("xyz")
         );
+        assert_eq!(
+            video_id("https://www.aparat.com/v/gxd3k9j").as_deref(),
+            Some("gxd3k9j")
+        );
+        assert_eq!(video_id("https://www.aparat.com/playlist/822374"), None);
         assert_eq!(video_id("https://vimeo.com/123"), None);
     }
 }

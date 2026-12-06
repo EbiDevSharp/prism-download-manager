@@ -1307,5 +1307,10 @@
   "Greek": "Griechisch",
   "Prism speaks Greek.": "Prism spricht Griechisch.",
   "More details": "Mehr Details",
-  "Fewer details": "Weniger Details"
+  "Fewer details": "Weniger Details",
+  "Drag finished files out of the list, and open them from their notification.": "Fertige Dateien aus der Liste ziehen und aus ihrer Benachrichtigung öffnen.",
+  "Calendar": "Kalender",
+  "Dates shown across Prism and in the scheduler": "In Prism und im Zeitplaner angezeigte Daten",
+  "Gregorian": "Gregorianisch",
+  "Jalali (Shamsi)": "Jalali (Schamsi)"
 }

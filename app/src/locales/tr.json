@@ -1307,5 +1307,10 @@
   "Greek": "Yunanca",
   "Prism speaks Greek.": "Prism artık Yunanca konuşuyor.",
   "More details": "Daha fazla ayrıntı",
-  "Fewer details": "Daha az ayrıntı"
+  "Fewer details": "Daha az ayrıntı",
+  "Drag finished files out of the list, and open them from their notification.": "Tamamlanan dosyaları listeden sürükleyin ve bildirimlerinden açın.",
+  "Calendar": "Takvim",
+  "Dates shown across Prism and in the scheduler": "Prism ve zamanlayıcıda gösterilen tarihler",
+  "Gregorian": "Miladi",
+  "Jalali (Shamsi)": "Celali (Şemsi)"
 }

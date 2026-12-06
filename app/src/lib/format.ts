@@ -1,5 +1,6 @@
 // Human-readable formatting helpers (sizes, speeds, durations, dates).
 
+import { formatCalendarDate } from "./calendar";
 import { getLocale, t } from "./i18n";
 
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
@@ -51,7 +52,7 @@ export function formatDate(ms?: number | null): string {
   const time = d.toLocaleTimeString(getLocale(), { hour: "2-digit", minute: "2-digit" });
   if (sameDay) return t("Today {time}", { time });
   if (yesterday) return t("Yesterday {time}", { time });
-  return d.toLocaleDateString(getLocale(), { day: "numeric", month: "short", year: d.getFullYear() === now.getFullYear() ? undefined : "numeric" });
+  return formatCalendarDate(d, { now });
 }
 
 /** How long ago `ms` was, for a status line: "just now", "5 min ago", then the date (#291). */

@@ -1283,5 +1283,10 @@
   "Greek": "希腊语",
   "Prism speaks Greek.": "Prism 现已支持希腊语。",
   "More details": "详细信息",
-  "Fewer details": "简略信息"
+  "Fewer details": "简略信息",
+  "Drag finished files out of the list, and open them from their notification.": "从列表中拖出已完成的文件，并从通知中打开它们。",
+  "Calendar": "日历",
+  "Dates shown across Prism and in the scheduler": "Prism 和计划任务中显示的日期",
+  "Gregorian": "公历",
+  "Jalali (Shamsi)": "伊朗历 (太阳历)"
 }

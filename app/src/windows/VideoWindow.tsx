@@ -55,6 +55,7 @@ function videoId(pageUrl: string): string | undefined {
   let id: string | null | undefined;
   if (host === "youtube.com" || host === "music.youtube.com") id = u.searchParams.has("v") ? u.searchParams.get("v") : ["shorts", "live", "embed"].includes(seg[0]) ? seg[1] : undefined;
   else if (host === "youtu.be") id = seg[0];
+  else if (host === "aparat.com") id = seg[0] === "v" ? seg[1] : seg[0] === "video" && seg[1] === "video" && seg[2] === "embed" && seg[3] === "videohash" ? seg[4] : undefined;
   return id || undefined;
 }
 

@@ -1283,5 +1283,10 @@
   "Greek": "ギリシャ語",
   "Prism speaks Greek.": "Prism がギリシャ語に対応しました。",
   "More details": "詳細表示",
-  "Fewer details": "簡易表示"
+  "Fewer details": "簡易表示",
+  "Drag finished files out of the list, and open them from their notification.": "完了したファイルをリストからドラッグしたり、通知から開いたりできます。",
+  "Calendar": "カレンダー",
+  "Dates shown across Prism and in the scheduler": "Prism およびスケジューラーで表示される日付",
+  "Gregorian": "西暦 (グレゴリオ暦)",
+  "Jalali (Shamsi)": "イラン暦 (シャムスィー)"
 }

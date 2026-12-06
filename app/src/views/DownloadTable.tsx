@@ -26,6 +26,7 @@ export function DownloadTable() {
   const ids = useVisibleIds();
   const visible = useApp((s) => s.settings?.appearance.visibleColumns);
   const density = useApp((s) => s.settings?.appearance.density ?? "comfortable");
+  useApp((s) => s.settings?.general.calendar);
   const widths = useUi((s) => s.widths);
   const selection = useApp((s) => s.selection);
   const scrollRef = useRef<HTMLDivElement>(null);
