@@ -47,7 +47,7 @@ echo  [3] Run UI Preview Only            (Browser demo at http://localhost:1420)
 echo  [4] Tests ^& Code Checks            (Aparat/Video, Workspace, Clippy, App/Ext)
 echo  [5] Build Windows x64 Release      (NSIS .exe, MSI .msi, Portable .zip, Extension)
 echo  [6] Clean Build, Test ^& Temp Files (Show sizes, Quick Clean, cargo clean, Deep Clean)
-echo  [7] Git ^& GitHub Management        (Commit, Push, Branches, Remote Repo, Pull, Stash)
+echo  [7] Git ^& GitHub Management        (Commit, Push, Branches, Upstream Sync, Stash)
 echo  [0] Exit
 echo.
 set "CHOICE="
@@ -661,15 +661,18 @@ if errorlevel 1 (
 )
 set "CUR_BRANCH=(not a git repo)"
 set "CUR_ORIGIN=(none)"
+set "CUR_UPSTREAM=(not configured)"
 if exist "%REPO_ROOT%\.git" (
     for /f "usebackq delims=" %%B in (`git rev-parse --abbrev-ref HEAD 2^>nul`) do set "CUR_BRANCH=%%B"
     for /f "usebackq delims=" %%R in (`git remote get-url origin 2^>nul`) do set "CUR_ORIGIN=%%R"
+    for /f "usebackq delims=" %%U in (`git remote get-url upstream 2^>nul`) do set "CUR_UPSTREAM=%%U"
 )
 echo ==============================================================================
 echo                    PRISM - Git ^& GitHub Management
 echo ==============================================================================
-echo  Branch : %CUR_BRANCH%
-echo  Origin : %CUR_ORIGIN%
+echo  Branch   : %CUR_BRANCH%
+echo  Origin   : %CUR_ORIGIN%
+echo  Upstream : %CUR_UPSTREAM%
 echo ==============================================================================
 echo.
 echo  --- Status ^& History ---
@@ -690,10 +693,14 @@ echo.
 echo  --- Repository ^& Stash ---
 echo  [10] Register / Change Remote Repo (git init if needed + set/add origin URL)
 echo  [11] Stash Changes                 (save / pop / list stashes)
+echo.
+echo  --- Upstream Sync (FortoGraphy/prism-download-manager) ---
+echo  [12] Sync with Upstream ^& Rebase   (update main + replay 'custom' commits)
+echo  [13] Continue / Abort Rebase       (finish or cancel after resolving conflicts)
 echo  [0] Back to Main Menu
 echo.
 set "GCHOICE="
-set /p GCHOICE="Please select an option (0-11): "
+set /p GCHOICE="Please select an option (0-13): "
 
 if "%GCHOICE%"=="1" goto GIT_INFO
 if "%GCHOICE%"=="2" goto GIT_COMMIT
@@ -706,6 +713,8 @@ if "%GCHOICE%"=="8" goto GIT_BRANCH_SWITCH
 if "%GCHOICE%"=="9" goto GIT_BRANCH_DELETE
 if "%GCHOICE%"=="10" goto GIT_SET_REMOTE
 if "%GCHOICE%"=="11" goto GIT_STASH
+if "%GCHOICE%"=="12" goto GIT_SYNC_UPSTREAM
+if "%GCHOICE%"=="13" goto GIT_REBASE_CTRL
 if "%GCHOICE%"=="0" goto MAIN_MENU
 goto GIT_MENU
 
@@ -959,6 +968,207 @@ if "%ST_MSG%"=="" (
 ) else (
     git stash push -u -m "%ST_MSG%"
 )
+echo.
+pause
+goto GIT_MENU
+
+:GIT_SYNC_UPSTREAM
+cls
+echo ==============================================================================
+echo  PRISM - Sync with Upstream (FortoGraphy/prism-download-manager)
+echo ==============================================================================
+echo.
+call :REQUIRE_GIT_REPO
+if errorlevel 1 goto GIT_MENU
+
+REM Check if a rebase is already in progress
+if exist "%REPO_ROOT%\.git\rebase-merge" goto GIT_SYNC_REBASE_ACTIVE
+if exist "%REPO_ROOT%\.git\rebase-apply" goto GIT_SYNC_REBASE_ACTIVE
+
+REM 1. Prevent running if there are uncommitted changes
+for /f "delims=" %%I in ('git status --porcelain') do (
+    color 0e
+    echo [WARN] Uncommitted changes detected. Commit or stash them first!
+    echo.
+    git status -s
+    echo.
+    pause
+    goto GIT_MENU
+)
+
+REM 2. Ensure upstream remote exists
+git remote get-url upstream >nul 2>nul
+if errorlevel 1 (
+    echo [INFO] Adding upstream remote ^(FortoGraphy/prism-download-manager^)...
+    git remote add upstream https://github.com/FortoGraphy/prism-download-manager.git
+    if errorlevel 1 (
+        color 0c
+        echo [ERROR] Failed to add upstream remote.
+        pause
+        goto GIT_MENU
+    )
+)
+
+REM 3. Enable git rerere so resolved conflicts are remembered automatically
+git config rerere.enabled true
+
+REM 4. Fetch latest upstream commits and tags
+echo [1/4] Fetching upstream commits ^& tags...
+git fetch upstream --tags --prune
+if errorlevel 1 (
+    color 0c
+    echo [ERROR] Failed to fetch from upstream. Check your internet connection.
+    pause
+    goto GIT_MENU
+)
+
+REM 5. First-time migration: preserve your commits on 'custom' branch before resetting 'main'
+git show-ref --verify --quiet refs/heads/custom
+if errorlevel 1 (
+    echo [INFO] Branch 'custom' not found. Creating 'custom' from current 'main'...
+    git branch custom main
+    if errorlevel 1 (
+        color 0c
+        echo [ERROR] Failed to create 'custom' branch from 'main'.
+        pause
+        goto GIT_MENU
+    )
+)
+
+REM 6. Sync local 'main' to match upstream/main cleanly
+echo [2/4] Updating local 'main' to match upstream/main...
+git checkout main
+if errorlevel 1 (
+    color 0c
+    echo [ERROR] Could not checkout 'main'.
+    pause
+    goto GIT_MENU
+)
+git reset --hard upstream/main
+if errorlevel 1 (
+    color 0c
+    echo [ERROR] Could not reset 'main' to upstream/main.
+    pause
+    goto GIT_MENU
+)
+
+REM 7. Replay 'custom' commits on top of the updated 'main'
+echo [3/4] Rebasing 'custom' onto updated 'main'...
+git checkout custom
+if errorlevel 1 (
+    color 0c
+    echo [ERROR] Could not checkout 'custom'.
+    pause
+    goto GIT_MENU
+)
+git rebase main
+if errorlevel 1 (
+    color 0e
+    echo.
+    echo ==============================================================================
+    echo  [CONFLICT] Rebase paused. Conflicted file^(s^):
+    echo ==============================================================================
+    git diff --name-only --diff-filter=U
+    echo.
+    echo  How to finish:
+    echo   1. Open the conflicted file^(s^) above in your editor and resolve them.
+    echo   2. Return to Git Menu and run [13] Continue / Abort Rebase ^(option 1^).
+    echo      ^(Or choose option 2 in [13] to abort safely without losing anything.^)
+    echo.
+    pause
+    goto GIT_MENU
+)
+
+echo.
+echo [4/4] Rebase succeeded! Branch 'custom' is now on top of the latest Prism.
+echo.
+
+REM 8. Optional push to origin
+set "PUSH_SYNC="
+set /p PUSH_SYNC="Push updated 'main' and 'custom' to origin? (Y/N) [N]: "
+if /i "%PUSH_SYNC%"=="Y" (
+    echo Pushing 'main' to origin...
+    git push origin main --force-with-lease
+    echo Pushing 'custom' to origin...
+    git push -u origin custom --force-with-lease
+    echo.
+    echo [SUCCESS] GitHub fork updated!
+) else (
+    echo [INFO] Skipped push. You can push later from the Git Menu.
+)
+echo.
+pause
+goto GIT_MENU
+
+:GIT_SYNC_REBASE_ACTIVE
+color 0e
+echo [WARN] A rebase is already in progress!
+echo Use option [13] Continue / Abort Rebase to finish or cancel it first.
+echo.
+pause
+goto GIT_MENU
+
+:GIT_REBASE_CTRL
+cls
+echo ==============================================================================
+echo  PRISM - Continue / Abort Active Rebase
+echo ==============================================================================
+echo.
+call :REQUIRE_GIT_REPO
+if errorlevel 1 goto GIT_MENU
+
+if not exist "%REPO_ROOT%\.git\rebase-merge" if not exist "%REPO_ROOT%\.git\rebase-apply" (
+    echo [INFO] No rebase is currently in progress.
+    echo.
+    pause
+    goto GIT_MENU
+)
+
+echo Conflicted / remaining files:
+git status -s
+echo.
+echo  [1] Stage All ^& Continue Rebase  (git add -A + git rebase --continue)
+echo  [2] Abort Rebase Safely          (git rebase --abort)
+echo  [0] Back to Git Menu
+echo.
+set "RB_CH="
+set /p RB_CH="Select option (0-2): "
+if "%RB_CH%"=="1" goto GIT_REBASE_CONTINUE
+if "%RB_CH%"=="2" goto GIT_REBASE_ABORT
+if "%RB_CH%"=="0" goto GIT_MENU
+goto GIT_REBASE_CTRL
+
+:GIT_REBASE_CONTINUE
+echo.
+echo Staging resolved files and continuing rebase...
+git add -A
+git -c core.editor=true rebase --continue
+if errorlevel 1 (
+    color 0e
+    echo.
+    echo [WARN] Rebase stopped again ^(more conflicts or unresolved markers^).
+    git diff --name-only --diff-filter=U
+    echo.
+    pause
+    goto GIT_MENU
+)
+echo.
+echo [SUCCESS] Rebase completed!
+echo.
+set "PUSH_RB="
+set /p PUSH_RB="Push updated 'main' and 'custom' to origin now? (Y/N) [N]: "
+if /i "%PUSH_RB%"=="Y" (
+    git push origin main --force-with-lease
+    git push -u origin custom --force-with-lease
+)
+echo.
+pause
+goto GIT_MENU
+
+:GIT_REBASE_ABORT
+echo.
+git rebase --abort
+echo [INFO] Rebase aborted cleanly. Your branch was restored.
 echo.
 pause
 goto GIT_MENU
