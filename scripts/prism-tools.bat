@@ -981,11 +981,9 @@ echo.
 call :REQUIRE_GIT_REPO
 if errorlevel 1 goto GIT_MENU
 
-REM Check if a rebase is already in progress
 if exist "%REPO_ROOT%\.git\rebase-merge" goto GIT_SYNC_REBASE_ACTIVE
 if exist "%REPO_ROOT%\.git\rebase-apply" goto GIT_SYNC_REBASE_ACTIVE
 
-REM 1. Prevent running if there are uncommitted changes
 for /f "delims=" %%I in ('git status --porcelain') do (
     color 0e
     echo [WARN] Uncommitted changes detected. Commit or stash them first!
@@ -996,73 +994,48 @@ for /f "delims=" %%I in ('git status --porcelain') do (
     goto GIT_MENU
 )
 
-REM 2. Ensure upstream remote exists
-git remote get-url upstream >nul 2>nul
-if errorlevel 1 (
-    echo [INFO] Adding upstream remote ^(FortoGraphy/prism-download-manager^)...
-    git remote add upstream https://github.com/FortoGraphy/prism-download-manager.git
-    if errorlevel 1 (
-        color 0c
-        echo [ERROR] Failed to add upstream remote.
-        pause
-        goto GIT_MENU
-    )
-)
+REM Run git branch/reset/rebase from a temp script in %TEMP% so temporarily
+REM switching to upstream/main (where scripts\prism-tools.bat does not exist)
+REM never interrupts cmd.exe while executing this file.
+set "SYNC_RUNNER=%TEMP%\prism-sync-runner.bat"
+(
+    echo @echo off
+    echo chcp 65001 ^>nul
+    echo cd /d "%%~1"
+    echo git remote get-url upstream ^>nul 2^>nul
+    echo if errorlevel 1 ^(
+    echo     echo [INFO] Adding upstream remote: FortoGraphy/prism-download-manager...
+    echo     git remote add upstream https://github.com/FortoGraphy/prism-download-manager.git
+    echo     if errorlevel 1 exit /b 1
+    echo ^)
+    echo git config rerere.enabled true
+    echo echo [1/4] Fetching upstream commits and tags...
+    echo git fetch upstream --tags --prune
+    echo if errorlevel 1 exit /b 1
+    echo git show-ref --verify --quiet refs/heads/custom
+    echo if errorlevel 1 ^(
+    echo     echo [INFO] Branch 'custom' not found. Creating 'custom' from current 'main'...
+    echo     git branch custom main
+    echo     if errorlevel 1 exit /b 1
+    echo ^)
+    echo echo [2/4] Updating local 'main' to match upstream/main...
+    echo git checkout main
+    echo if errorlevel 1 exit /b 1
+    echo git reset --hard upstream/main
+    echo if errorlevel 1 exit /b 1
+    echo echo [3/4] Rebasing 'custom' onto updated 'main'...
+    echo git checkout custom
+    echo if errorlevel 1 exit /b 1
+    echo git rebase main
+    echo if errorlevel 1 exit /b 2
+    echo exit /b 0
+) > "%SYNC_RUNNER%"
 
-REM 3. Enable git rerere so resolved conflicts are remembered automatically
-git config rerere.enabled true
+call "%SYNC_RUNNER%" "%REPO_ROOT%"
+set "SYNC_RC=%ERRORLEVEL%"
+del /f /q "%SYNC_RUNNER%" >nul 2>nul
 
-REM 4. Fetch latest upstream commits and tags
-echo [1/4] Fetching upstream commits ^& tags...
-git fetch upstream --tags --prune
-if errorlevel 1 (
-    color 0c
-    echo [ERROR] Failed to fetch from upstream. Check your internet connection.
-    pause
-    goto GIT_MENU
-)
-
-REM 5. First-time migration: preserve your commits on 'custom' branch before resetting 'main'
-git show-ref --verify --quiet refs/heads/custom
-if errorlevel 1 (
-    echo [INFO] Branch 'custom' not found. Creating 'custom' from current 'main'...
-    git branch custom main
-    if errorlevel 1 (
-        color 0c
-        echo [ERROR] Failed to create 'custom' branch from 'main'.
-        pause
-        goto GIT_MENU
-    )
-)
-
-REM 6. Sync local 'main' to match upstream/main cleanly
-echo [2/4] Updating local 'main' to match upstream/main...
-git checkout main
-if errorlevel 1 (
-    color 0c
-    echo [ERROR] Could not checkout 'main'.
-    pause
-    goto GIT_MENU
-)
-git reset --hard upstream/main
-if errorlevel 1 (
-    color 0c
-    echo [ERROR] Could not reset 'main' to upstream/main.
-    pause
-    goto GIT_MENU
-)
-
-REM 7. Replay 'custom' commits on top of the updated 'main'
-echo [3/4] Rebasing 'custom' onto updated 'main'...
-git checkout custom
-if errorlevel 1 (
-    color 0c
-    echo [ERROR] Could not checkout 'custom'.
-    pause
-    goto GIT_MENU
-)
-git rebase main
-if errorlevel 1 (
+if "%SYNC_RC%"=="2" (
     color 0e
     echo.
     echo ==============================================================================
@@ -1078,12 +1051,18 @@ if errorlevel 1 (
     pause
     goto GIT_MENU
 )
+if not "%SYNC_RC%"=="0" (
+    color 0c
+    echo.
+    echo [ERROR] Upstream sync failed ^(exit code %SYNC_RC%^). Review the output above.
+    echo.
+    pause
+    goto GIT_MENU
+)
 
 echo.
 echo [4/4] Rebase succeeded! Branch 'custom' is now on top of the latest Prism.
 echo.
-
-REM 8. Optional push to origin
 set "PUSH_SYNC="
 set /p PUSH_SYNC="Push updated 'main' and 'custom' to origin? (Y/N) [N]: "
 if /i "%PUSH_SYNC%"=="Y" (
