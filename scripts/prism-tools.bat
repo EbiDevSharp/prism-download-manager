@@ -320,7 +320,7 @@ echo.
 echo  [1] Build ALL Windows x64 Outputs  (Extension + NSIS .exe + MSI .msi + Portable .zip)
 echo  [2] Build NSIS Installer Only      (Prism_^<ver^>_x64-setup.exe)
 echo  [3] Build MSI Installer Only       (Prism_^<ver^>_x64_en-US.msi)
-echo  [4] Build Portable ZIP             (Builds release if needed + make-portable.ps1)
+echo  [4] Build Portable ZIP             (Fresh release build + make-portable.ps1)
 echo  [5] Build Browser Extension Only   (extension\build\{chromium,firefox})
 echo  [6] Open Output Folders in Explorer
 echo  [0] Back to Main Menu
@@ -448,35 +448,39 @@ goto BUILD_MENU
 :BUILD_WIN_PORTABLE
 cls
 echo ==============================================================================
-echo  PRISM - Building Windows x64 Portable ZIP
+echo  PRISM - Building Windows x64 Portable ZIP (Fresh Release Build)
 echo ==============================================================================
 echo.
 call :REQUIRE_CARGO
 if errorlevel 1 goto BUILD_MENU
 call :REQUIRE_NODE
 if errorlevel 1 goto BUILD_MENU
+call :ENSURE_APP_MODULES
+if errorlevel 1 goto BUILD_MENU
+call :ENSURE_EXT_MODULES
+if errorlevel 1 goto BUILD_MENU
 
-if not exist "%REPO_ROOT%\target\release\prism.exe" (
-    echo [INFO] Release binary not found yet. Building release first...
-    call :ENSURE_APP_MODULES
-    if errorlevel 1 goto BUILD_MENU
-    call :ENSURE_EXTENSION_BUILT
-    if errorlevel 1 goto BUILD_FAIL
-    pushd "%REPO_ROOT%\app"
-    call npm run build:sidecar
-    if errorlevel 1 (
-        popd
-        goto BUILD_FAIL
-    )
-    call npx tauri build --no-bundle
-    if errorlevel 1 (
-        popd
-        goto BUILD_FAIL
-    )
+echo [1/3] Building browser extension...
+call npm run build --prefix "%REPO_ROOT%\extension"
+if errorlevel 1 goto BUILD_FAIL
+
+echo.
+echo [2/3] Building fresh release binary (sidecar + UI + prism.exe)...
+pushd "%REPO_ROOT%\app"
+call npm run build:sidecar
+if errorlevel 1 (
     popd
+    goto BUILD_FAIL
 )
+call npx tauri build --no-bundle
+if errorlevel 1 (
+    popd
+    goto BUILD_FAIL
+)
+popd
 
-echo Packaging Portable ZIP...
+echo.
+echo [3/3] Packaging Portable ZIP...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%REPO_ROOT%\scripts\make-portable.ps1"
 if errorlevel 1 goto BUILD_FAIL
 
